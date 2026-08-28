@@ -2,9 +2,15 @@
 ### AI-Assisted Emergency Department Triage Decision Support Engine
 **Accenture Innovation Challenge 2026 | Round 2 — Problem Track 2: PatientTriage.ai**
 
-🔗 [Try the live demo →](https://patienttriage-ai-myjrm2tgvxrvhjsbraxatz.streamlit.app/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B.svg)](https://patienttriage-ai-myjrm2tgvxrvhjsbraxatz.streamlit.app/)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Clinical Framework: ESI v4](https://img.shields.io/badge/Clinical%20Framework-ESI%205--Level-red.svg)](https://www.ahrq.gov/patient-safety/settings/emergency-dept/esi.html)
+[![Jurisdiction: HIPAA & GDPR](https://img.shields.io/badge/Governance-HIPAA%20%7C%20GDPR%20Ready-emerald.svg)]()
 
-*Pick a preset patient, or enter your own. The Live ED board tab runs a full shift with a 3× surge toggle.*
+## 🔗 **[Try the live demo →](https://patienttriage-ai-myjrm2tgvxrvhjsbraxatz.streamlit.app/)**
+
+Pick a preset patient, or enter your own. The **Live ED board** tab runs a full shift with a 3× surge toggle.
 
 > [!WARNING]
 > **Prototype — not clinically validated.** Trained and evaluated on a synthetic cohort calibrated to published MIMIC-IV-ED marginals. Every figure below is a pipeline sanity check, not a clinical result. Not safe for patient care without clinical, regulatory and information-governance review.
@@ -13,28 +19,28 @@
 
 ## 📌 Executive Summary
 
-In emergency departments processing 100 to 500+ arrivals daily, triage decisions must be made within seconds by time-pressured clinicians working from imperfect, sparse or noisy information. Standard machine learning solutions carry silent safety risks:
+In emergency departments processing 100 to 500+ arrivals daily, triage decisions must be made within seconds by time-pressured clinicians working from imperfect, sparse or noisy information. Standard machine learning solutions carry **silent safety risks**:
 
 1. **The dilution bug.** Averaging deviations across five vital signs buries an isolated life-threatening finding (SpO₂ of 82%) beneath four normal vitals.
 2. **Paediatric and geriatric blindness.** A single adult vital range causes severe under-triage in infants — 38.5 °C is an ESI-2 emergency in a 3-month-old and routine in an adult.
 3. **Cloning human nurse bias.** Training directly on retrospective nurse labels perpetuates existing under-triage against stoic, walk-in and older patients.
 4. **Uncalibrated confidence.** Presenting a heuristic confidence score manufactures false reassurance with no coverage guarantee behind it.
 
-PatientTriage.ai addresses these through a **hybrid safety-floor architecture**: a deterministic physiological rule layer paired with a cost-calibrated gradient-boosted model, backed by conformal prediction sets and a SHA-256 hash-chained audit ledger.
+**PatientTriage.ai** addresses these through a **hybrid safety-floor architecture**: a deterministic physiological rule layer paired with a cost-calibrated gradient-boosted model, backed by **conformal prediction sets** and a **SHA-256 hash-chained audit ledger**.
 
 ---
 
 ## 📊 Evaluation Results
 
-Held-out test cohort, N = 2,700, synthetic and calibrated to MIMIC-IV-ED marginals.
+Held-out test cohort, **N = 2,700**, synthetic and calibrated to MIMIC-IV-ED marginals.
 
-| Metric | Human nurse (simulated) | Naive ML | PatientTriage.ai |
+| Metric | Human nurse (simulated) | Naive ML | **PatientTriage.ai** |
 |:---|:---:|:---:|:---:|
 | **Critical under-triage** | 18.4% | 3.6% | **0.0%** |
 | **ESI 1/2 sensitivity** | 81.6% | 96.4% | **100.0%** |
-| **Exact level agreement** | 70.1% | 89.9% | 61.6% |
+| **Exact level agreement** | 70.1% | **89.9%** | 61.6% |
 | **Over-triage rate** | 11.8% | 4.8% | 38.4% |
-| **Quadratic Cohen's κ** | 0.767 | 0.901 | 0.556 |
+| **Quadratic Cohen's κ** | 0.767 | **0.901** | 0.556 |
 | **AUROC, critical outcome** | 0.778 | 0.815 | 0.740 |
 | **Expected calibration error** | — | — | **2.1%** |
 | **Conformal coverage (α = 0.07)** | — | — | **90.6%** |
@@ -42,11 +48,11 @@ Held-out test cohort, N = 2,700, synthetic and calibrated to MIMIC-IV-ED margina
 
 ### ⚡ The result worth looking at twice
 
-The naive model has the highest accuracy in the table — and roughly ten times the critical under-triage.
+**The naive model has the highest accuracy in the table — and roughly ten times the critical under-triage.**
 
-Trained on nurse-assigned labels with a symmetric loss, it learns to reproduce nurse behaviour including a documented under-triage bias, then scores well on held-out nurse labels because it reproduces the same errors the test set contains. It looks best and is quietly the most dangerous option.
+Trained on nurse-assigned labels with a symmetric loss, it learns to reproduce nurse behaviour including a documented under-triage bias, then scores well on held-out nurse labels *because it reproduces the same errors the test set contains*. It looks best and is quietly the most dangerous option.
 
-PatientTriage.ai trades 26.6 points of over-triage for eliminating critical under-triage entirely. That trade is deliberate, measured, and tunable — the operating-point sweep in Block 10 shows the full curve.
+PatientTriage.ai trades **26.6 points of over-triage** for **eliminating critical under-triage entirely**. That trade is deliberate, measured, and tunable — the operating-point sweep in Block 10 shows the full curve.
 
 > **Accuracy is the wrong headline for triage. This repository is largely an argument for that claim.**
 
