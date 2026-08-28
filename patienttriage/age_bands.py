@@ -18,6 +18,8 @@ import pandas as pd
 MODEL_VERSION = "prototype-v0.3"
 JURISDICTION = "US-HIPAA"          # Drives audit-trail + retention behaviour
 RETENTION_DAYS = 6 * 365           # HIPAA 45 CFR 164.316(b)(2): 6 years
+RANDOM_SEED: int = 20260821        # Reproducible random state
+
 
 
 class ESILevel(IntEnum):

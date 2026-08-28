@@ -39,6 +39,7 @@ class AuditTrail:
         actor_role: str = "ALGORITHM"
     ) -> str:
         """Append an auditable event to the hash chain."""
+        payload_copy = json.loads(self._canonical(payload))
         rec = {
             "seq": len(self.entries),
             "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -47,7 +48,7 @@ class AuditTrail:
             "actor_role": actor_role,
             "actor_system": self.actor_system,
             "prev_hash": self.prev_hash,
-            "payload": payload,
+            "payload": payload_copy,
         }
         entry_hash = hashlib.sha256(self._canonical(rec).encode("utf-8")).hexdigest()
         rec["hash"] = entry_hash

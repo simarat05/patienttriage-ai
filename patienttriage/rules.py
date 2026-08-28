@@ -122,6 +122,12 @@ def rule_layer(
     if nlp.get("min_esi_claim") == 2:
         trace["red_flag_esi2"] = ", ".join(nlp["red_flags"])
         return ESILevel.ESI_2, trace
+    if band in (AgeBand.NEONATE, AgeBand.INFANT) and v.temp_c is not None and v.temp_c >= 38.0:
+        trace["febrile_infant"] = f"{v.temp_c}°C in {band.name}"
+        return ESILevel.ESI_2, trace
+    if ctx.immunocompromised and v.temp_c is not None and v.temp_c >= 38.0:
+        trace["neutropenic_fever_risk"] = f"{v.temp_c}°C, immunocompromised"
+        return ESILevel.ESI_2, trace
     if vitals_score >= 0.65:
         trace["physiological_instability"] = f"aggregate score {vitals_score:.2f} >= 0.65"
         return ESILevel.ESI_2, trace
@@ -138,12 +144,6 @@ def rule_layer(
         return ESILevel.ESI_2, trace
     if v.pain_score is not None and (v.pain_score >= 9 or (v.pain_score >= 7 and vitals_score >= 0.30)):
         trace["severe_pain"] = f"{v.pain_score}/10 (aggregate={vitals_score:.2f})"
-        return ESILevel.ESI_2, trace
-    if band in (AgeBand.NEONATE, AgeBand.INFANT) and v.temp_c is not None and v.temp_c >= 38.0:
-        trace["febrile_infant"] = f"{v.temp_c}°C in {band.name}"
-        return ESILevel.ESI_2, trace
-    if ctx.immunocompromised and v.temp_c is not None and v.temp_c >= 38.0:
-        trace["neutropenic_fever_risk"] = f"{v.temp_c}°C, immunocompromised"
         return ESILevel.ESI_2, trace
 
     # --- Missing-data floor -------------------------------------------------

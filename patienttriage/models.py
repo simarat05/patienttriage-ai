@@ -8,6 +8,7 @@ or missing sensor data degrades gracefully with explicit audit flags.
 
 from __future__ import annotations
 
+import math
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -112,6 +113,7 @@ class TriageResult:
     feature_contributions: Dict[str, float]
     data_quality: DataQualityReport
     latency_ms: float = 0.0
+    calibrated_proba: Optional[List[float]] = None
     model_version: str = MODEL_VERSION
     scored_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 

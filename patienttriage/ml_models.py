@@ -22,6 +22,7 @@ except ImportError:
 from .age_bands import (
     AgeBand,
     OVER_TRIAGE_WEIGHT,
+    RANDOM_SEED,
     UNDER_TRIAGE_WEIGHT,
 )
 from .models import PatientContext, parse_payload

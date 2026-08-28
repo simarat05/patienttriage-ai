@@ -198,4 +198,5 @@ class TriageInferenceEngine:
             feature_contributions=self._contributions(features, sev, nlp, trace),
             data_quality=ctx.dq,
             latency_ms=latency_ms,
+            calibrated_proba=proba.tolist() if hasattr(proba, "tolist") else list(proba),
         )

@@ -27,6 +27,7 @@ from .age_bands import (
     AgeBand,
     ESILevel,
     MODEL_VERSION,
+    RANDOM_SEED,
     resolve_age_band,
     vital_reference_table,
 )
@@ -63,6 +64,7 @@ __all__ = [
     "OrdinalConformal",
     "PatientContext",
     "QueueManager",
+    "RANDOM_SEED",
     "TriageEngineError",
     "TriageInferenceEngine",
     "TriageResult",
