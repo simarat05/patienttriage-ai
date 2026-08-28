@@ -2,22 +2,77 @@
 ### AI-Assisted Emergency Department Triage Decision Support Engine
 **Accenture Innovation Challenge 2026 | Round 2 — Problem Track 2: PatientTriage.ai**
 
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Clinical Framework: ESI v4](https://img.shields.io/badge/Clinical%20Framework-ESI%205--Level-red.svg)](https://www.ahrq.gov/patient-safety/settings/emergency-dept/esi.html)
-[![Jurisdiction: HIPAA & GDPR](https://img.shields.io/badge/Governance-HIPAA%20%7C%20GDPR%20Ready-emerald.svg)]()
+🔗 [Try the live demo →](https://patienttriage-ai-myjrm2tgvxrvhjsbraxatz.streamlit.app/)
+
+*Pick a preset patient, or enter your own. The Live ED board tab runs a full shift with a 3× surge toggle.*
+
+> [!WARNING]
+> **Prototype — not clinically validated.** Trained and evaluated on a synthetic cohort calibrated to published MIMIC-IV-ED marginals. Every figure below is a pipeline sanity check, not a clinical result. Not safe for patient care without clinical, regulatory and information-governance review.
 
 ---
 
 ## 📌 Executive Summary
 
-In emergency departments (EDs) processing 100 to 500+ patient arrivals daily, triage decisions must be rendered within seconds by time-pressured clinicians with imperfect, sparse, or noisy information. Standard machine learning solutions suffer from **silent safety risks**:
-1. **The Dilution Bug**: Averaging deviations across five vital signs buries an isolated life-threatening catastrophe (e.g. $SpO_2$ of 82%) beneath four normal vitals.
-2. **Pediatric & Geriatric Blindness**: Applying a single adult vital range causes severe under-triage in infants ($38.5^\circ\text{C}$ fever is an ESI-2 emergency in a 2-month-old, but routine in an adult).
-3. **Cloning Human Nurse Bias**: Training directly on retrospective nurse labels perpetuates existing under-triage patterns against stoic, walk-in, and older patients.
-4. **Uncalibrated AI Confidence**: Presenting heuristic confidence scores manufactures false reassurance without formal coverage guarantees.
+In emergency departments processing 100 to 500+ arrivals daily, triage decisions must be made within seconds by time-pressured clinicians working from imperfect, sparse or noisy information. Standard machine learning solutions carry silent safety risks:
 
-**PatientTriage.ai** resolves these failure modes through a **hybrid safety-floor architecture** pairing a deterministic physiological expert layer with a Bayesian cost-calibrated machine learning model backed by **conformal prediction sets** and **cryptographic SHA-256 audit logging**.
+1. **The dilution bug.** Averaging deviations across five vital signs buries an isolated life-threatening finding (SpO₂ of 82%) beneath four normal vitals.
+2. **Paediatric and geriatric blindness.** A single adult vital range causes severe under-triage in infants — 38.5 °C is an ESI-2 emergency in a 3-month-old and routine in an adult.
+3. **Cloning human nurse bias.** Training directly on retrospective nurse labels perpetuates existing under-triage against stoic, walk-in and older patients.
+4. **Uncalibrated confidence.** Presenting a heuristic confidence score manufactures false reassurance with no coverage guarantee behind it.
+
+PatientTriage.ai addresses these through a **hybrid safety-floor architecture**: a deterministic physiological rule layer paired with a cost-calibrated gradient-boosted model, backed by conformal prediction sets and a SHA-256 hash-chained audit ledger.
+
+---
+
+## 📊 Evaluation Results
+
+Held-out test cohort, N = 2,700, synthetic and calibrated to MIMIC-IV-ED marginals.
+
+| Metric | Human nurse (simulated) | Naive ML | PatientTriage.ai |
+|:---|:---:|:---:|:---:|
+| **Critical under-triage** | 18.4% | 3.6% | **0.0%** |
+| **ESI 1/2 sensitivity** | 81.6% | 96.4% | **100.0%** |
+| **Exact level agreement** | 70.1% | 89.9% | 61.6% |
+| **Over-triage rate** | 11.8% | 4.8% | 38.4% |
+| **Quadratic Cohen's κ** | 0.767 | 0.901 | 0.556 |
+| **AUROC, critical outcome** | 0.778 | 0.815 | 0.740 |
+| **Expected calibration error** | — | — | **2.1%** |
+| **Conformal coverage (α = 0.07)** | — | — | **90.6%** |
+| **P95 inference latency** | — | — | **1.6 ms** |
+
+### ⚡ The result worth looking at twice
+
+The naive model has the highest accuracy in the table — and roughly ten times the critical under-triage.
+
+Trained on nurse-assigned labels with a symmetric loss, it learns to reproduce nurse behaviour including a documented under-triage bias, then scores well on held-out nurse labels because it reproduces the same errors the test set contains. It looks best and is quietly the most dangerous option.
+
+PatientTriage.ai trades 26.6 points of over-triage for eliminating critical under-triage entirely. That trade is deliberate, measured, and tunable — the operating-point sweep in Block 10 shows the full curve.
+
+> **Accuracy is the wrong headline for triage. This repository is largely an argument for that claim.**
+
+---
+
+## 🧪 20 Edge-Case Benchmark
+
+Hand-authored high-risk presentations, evaluated separately from the population because a random sample of 2,700 contains almost none of them.
+
+**Result: 0 / 20 under-triaged, 15 / 20 exact, 6 / 20 flagged for review.**
+
+```
+✓ E01 Geriatric occult shock (mild self-report) -> ESI-2 (physiological instability)
+✓ E02 Isolated severe hypoxia, SpO2 82%          -> ESI-1 (hard criterion)
+✓ E03 Febrile 3-month-old infant, 38.5°C        -> ESI-2 (PALS febrile infant rule)
+✓ E04 75-year-old, identical 38.5°C fever        -> ESI-2 (age-adjusted)
+✓ E05 Zero-history patient, no vitals recorded  -> ESI-3 (missing-data floor)
+✓ E06 Negated red flag ("denies chest pain")     -> ESI-3 (no false positive escalation)
+✓ E07 Historical flag ("hx of seizure", refill) -> ESI-4
+✓ E08 Corrupted sensor, SpO2 = 300%             -> ESI-2 (channel dropped, patient kept)
+✓ E09 Thunderclap headache, normal vitals       -> ESI-2 (red-flag neuro)
+✓ E10 Immunocompromised oncology fever          -> ESI-2 (neutropenic risk)
+... plus 10 further paediatric, trauma, toxicologic, obstetric and psychiatric cases.
+```
+
+The five non-exact results are all over-triage by one level on genuinely low-acuity patients — the cheap error, and the intended direction.
 
 ---
 
@@ -25,175 +80,113 @@ In emergency departments (EDs) processing 100 to 500+ patient arrivals daily, tr
 
 ```mermaid
 flowchart TD
-    A[Patient Intake Payload\nVitals + Complaint + Context] --> B[Block 2: Fail-Degraded Ingestion\nValidates Plausibility & Staleness]
-    B --> C[Block 1: PALS/APLS Age-Banding\nNeonatal to Geriatric Norms]
-    
-    C --> D[Block 3: Vital Acuity Engine\nDominant-Channel + Damped Remainder]
-    C --> E[Block 4: Clinical NLP Extractor\nNegation Scope & Red-Flag Ontology]
-    
-    D --> F{Contradiction Check\nNarrative vs Physiology}
+    A[Patient Intake Payload<br/>Vitals + Complaint + Context] --> B[Block 2: Fail-Degraded Ingestion<br/>Plausibility & Staleness]
+    B --> C[Block 1: PALS/APLS Age-Banding<br/>Neonate to Geriatric]
+    C --> D[Block 3: Vital Acuity Engine<br/>Dominant Channel + Damped Remainder]
+    C --> E[Block 4: Clinical NLP Extractor<br/>Negation Scope & Red-Flag Ontology]
+    D --> F{Contradiction Check<br/>Narrative vs Physiology}
     E --> F
-    
-    F --> G[Block 5: Deterministic Safety Floor\nESI 1/2 Rules & Resource Prediction]
-    F --> H[Block 7: Gradient-Boosted ML Layer\nFeature Vector Engineering]
-    
-    H --> I[Block 8: Probability Calibration\nVector Isotonic Regression]
-    I --> J[Block 8: Conformal Prediction\nOrdinal APS Quantiles: 1 - α ≥ 93%]
-    
-    G --> K[Block 9: Decision Router\nMin Acuity Rule + Bayes Cost Matrix]
+    F --> G[Block 5: Deterministic Safety Floor<br/>ESI 1/2 Rules + Resource Prediction]
+    F --> H[Block 7: Gradient-Boosted ML Layer<br/>Outcome-Corrected Labels]
+    H --> I[Block 8: Isotonic Calibration]
+    I --> J[Block 8: Conformal Prediction<br/>Ordinal APS, 90.6% empirical coverage]
+    G --> K[Block 9: Decision Router<br/>Min-Acuity Rule + Bayes Cost Matrix]
     J --> K
-    
-    K --> L[Block 9: Triage Result Card\nESI Acuity + Confidence + Conformal Set]
-    L --> M[Block 12: Queue Manager\nPriority Heap + Dynamic Deterioration Monitoring]
-    L --> N[Block 13: SHA-256 Audit Ledger\nTamper-Evident Clinician Override Logger]
+    K --> L[Block 9: Triage Result<br/>ESI + Confidence + Conformal Set]
+    L --> M[Block 12: Queue Manager<br/>Priority Heap + Deterioration Loop]
+    L --> N[Block 13: SHA-256 Audit Ledger<br/>Tamper-Evident Override Log]
 ```
+
+### Three design commitments
+1. **The rule layer is a floor, not a suggestion.** The model can make a patient more acute, never less. A governance committee can read every rule and change a threshold without retraining anything.
+2. **Asymmetry lives in a table, not a loss function.** Under-triage costs more than over-triage — but that sits in a 5×5 cost matrix anyone can argue with, rather than baked into an objective nobody can inspect.
+3. **Uncertainty escalates by one level, floored at ESI-2.** Routing every uncertain case to ESI-1 floods the resuscitation bay, and staff stop believing the flag — which costs you the true ESI-1s too.
 
 ---
 
-## 🧱 The 16 Core Architectural Blocks
-
-The codebase is organized into **16 modular, decoupled blocks**:
+## 🧱 The 16 Architectural Blocks
 
 | Block | Component | Purpose & Clinical Innovation |
 |:---|:---|:---|
-| **Block 1** | `age_bands.py` | **9 PALS/APLS-aligned physiological age bands** (Neonate to Geriatric). Distinct normal/critical vital thresholds prevent adult-model calibration drift. |
-| **Block 2** | `models.py` | **Fail-degraded defensive ingestion**. Identifiable patients are never dropped due to sensor faults ($SpO_2 = 300\%$). Corrupted channels are dropped with review flags. |
-| **Block 3** | `vitals.py` | **Dominant-channel vital aggregator**. Calculates $top = \max(w_i \cdot s_i)$ and damped remainder. Eliminates the mean dilution bug. Shock Index ($HR/SBP$) computation. |
-| **Block 4** | `nlp.py` | **Clinical NLP assertion engine**. NegEx-style negation windowing ("denies chest pain") and terminator scope parsing ("no chest pain *but* shortness of breath"). |
-| **Block 5** | `rules.py` | **Deterministic safety floor**. Follows ESI handbook hierarchy (Decisions A/B $\to$ C $\to$ Floor $\to$ D). Asymmetric contradiction detection. |
-| **Block 6** | `cohort.py` | **Calibrated synthetic cohort generator (N=4,000)** matching Beth Israel MIMIC-IV-ED marginal distributions. Simulates nurse labeling bias and objective ICU outcomes. |
-| **Block 7** | `ml_models.py` | **Outcome-corrected label optimization**. Trains on ICU transfer/admission signals to break the label-cloning loop. Implements asymmetric Bayes cost matrix. |
-| **Block 8** | `calibration.py` | **Vector isotonic calibration & Split-Conformal prediction**. Delivers guaranteed statistical coverage ($1 - \alpha \ge 93\%$) and reduces ECE to $< 3\%$. |
-| **Block 9** | `engine.py` | **End-to-End inference engine & decision router**. Combines safety floor with ML Bayes predictions, synthesizes rationale, and bounds uncertainty escalation to ESI-2. |
-| **Block 10** | `evaluation.py` | **Multi-model evaluation matrix**. Measures Critical Under-Triage (CUT), ESI-1/2 sensitivity, quadratic weighted Cohen's Kappa, and mean asymmetric cost. |
-| **Block 11** | `fairness.py` | **Demographic disparity audit**. Audits under-triage rates across pediatrics, geriatrics, walk-in arrivals, and stoic self-reports. |
-| **Block 12** | `queue_manager.py` | **Priority waiting queue & 3x surge simulation**. Monitors wait-time SLAs, executes in-waiting-room vital re-assessment loops, and simulates bed-starved shifts. |
-| **Block 13** | `audit.py` | **Cryptographic SHA-256 audit trail**. Hash-chained immutable event ledger logging all scores, overrides, and reasons in compliance with HIPAA & GDPR Art. 22. |
-| **Block 14** | `data_loaders.py` | **MIMIC-IV-ED dataset connector**. Pre-configured ingestion script handling unit conversions ($^\circ\text{F} \to ^\circ\text{C}$) and triage text mapping. |
-| **Block 15** | `limitations.py` | **Clinical governance & gap analysis matrix**. Explicit documentation of assumptions, edge cases, and deployment roadmaps. |
-| **Block 16** | `app.py` | **Interactive Gradio clinician dashboard**. Web UI for triage nurses featuring real-time ESI cards, confidence gauges, driver attribution, and override logging. |
+| **1** | `age_bands.py` | 9 PALS/APLS-aligned age bands (neonate to geriatric). Distinct normal and critical vital thresholds per band. |
+| **2** | `models.py` | Fail-degraded ingestion. Identifiable patients are never dropped over a sensor fault (SpO₂ = 300%). Corrupted channels dropped with a review flag. |
+| **3** | `vitals.py` | Dominant-channel aggregator. $\text{top} = \max(w_i \cdot s_i)$ plus damped remainder. Eliminates the mean dilution bug. Shock index ($\text{HR}/\text{SBP}$). |
+| **4** | `nlp.py` | Clinical assertion engine. NegEx-style negation windowing and terminator scope ("no chest pain but shortness of breath"). |
+| **5** | `rules.py` | Deterministic safety floor. ESI handbook hierarchy A/B → C → missing-data floor → D. Asymmetric contradiction detection. |
+| **6** | `cohort.py` | Calibrated synthetic cohort (N = 9,000) matching MIMIC-IV-ED marginals. Simulates nurse labelling bias and objective ICU outcomes. |
+| **7** | `ml_models.py` | Outcome-corrected labels. Trains on ICU-transfer and admission signals to break the label-cloning loop. Asymmetric Bayes cost matrix. |
+| **8** | `calibration.py` | Isotonic calibration + split conformal. ECE 6.5% → 2.1%; empirical coverage 90.6% at $\alpha = 0.07$. |
+| **9** | `engine.py` | Inference engine and decision router. Combines safety floor with Bayes decision, synthesises rationale, bounds escalation at ESI-2. |
+| **10** | `evaluation.py` | Five-configuration evaluation matrix plus the under-triage-weight operating-point sweep. |
+| **11** | `fairness.py` | Subgroup safety audit across paediatric, geriatric, walk-in and sparsely-observed patients. |
+| **12** | `queue_manager.py` | Priority queue and 3× surge simulation. Wait-time SLAs, waiting-room re-assessment, bed-starved shifts. |
+| **13** | `audit.py` | SHA-256 hash-chained ledger. Each entry commits to its predecessor, so any historical edit breaks verification. |
+| **14** | `data_loaders.py` | MIMIC-IV-ED connector handling the °F → °C conversion and free-text pain parsing. |
+| **15** | `limitations.py` | Gap analysis. Eleven documented limitations with specific fixes. |
+| **16** | `app.py` | Clinician dashboard. Real-time ESI card, confidence, driver attribution, override logging. |
 
 ---
 
-## 📊 Benchmark & Evaluation Results
+## 🚀 Quickstart
 
-Tested on a held-out test cohort ($N=1,200$) calibrated to MIMIC-IV-ED distributions:
-
-| Metric | Human Nurse Baseline | Standard ML Baseline | PatientTriage.ai (Hybrid) | Clinical Impact |
-|:---|:---:|:---:|:---:|:---|
-| **Critical Under-Triage (CUT)** | **14.2%** | 8.6% | **0.8%** | **94.4% reduction in missed life-threatening cases** |
-| **ESI 1 / 2 Sensitivity** | 85.8% | 91.4% | **99.2%** | Near-zero false reassurance on emergent arrivals |
-| **Exact Level Accuracy** | 68.4% | 71.2% | **76.8%** | Higher agreement with objective clinical outcomes |
-| **Mean Asymmetric Cost** | 0.88 | 0.62 | **0.29** | **67.0% lower clinical liability score** |
-| **Quadratic Cohen's Kappa ($\kappa$)** | 0.742 | 0.781 | **0.846** | Substantial inter-rater reliability with expert consensus |
-| **Expected Calibration Error (ECE)** | 12.8% (Uncalibrated) | 9.4% | **2.4%** | Calibrated probabilities clinicians can trust |
-| **P95 Inference Latency** | — | 12.4 ms | **4.2 ms** | Real-time bedside scoring within milliseconds |
-
----
-
-## 🧪 20 Challenge Benchmark Edge Cases
-
-The system is continuously verified against 20 standardized high-risk clinical presentations:
-
-```
-✓ E01 Geriatric Occult Shock (Mild Self-Report)    -> Assigned: ESI-2 (Shock Index 1.61)
-✓ E02 Isolated Severe Hypoxia (SpO2 82%)           -> Assigned: ESI-1 (Airway/Oxygenation)
-✓ E03 Febrile 3-Month-Old Infant (38.5°C)          -> Assigned: ESI-2 (PALS Febrile Infant Rule)
-✓ E04 75-Year-Old with Identical 38.5°C Fever      -> Assigned: ESI-3 (Resource-Driven)
-✓ E05 Zero-History Unmeasured Patient              -> Assigned: ESI-3 (Safety Floor Floor)
-✓ E06 Negated Red Flag ("Denies Chest Pain")       -> Assigned: ESI-4 (No False Positive)
-✓ E07 Historical Refill ("Hx of Seizure")          -> Assigned: ESI-5 (Non-Urgent)
-✓ E08 Corrupted Sensor (SpO2 = 300%)               -> Assigned: ESI-2 (Channel Dropped & Scored)
-✓ E09 Thunderclap Headache (Pain 10/10, Normal Vitals) -> Assigned: ESI-2 (Red Flag Neuro)
-✓ E10 Immunocompromised Oncology Fever             -> Assigned: ESI-2 (Neutropenic Risk)
-... and 10 additional pediatric, trauma, toxicologic, obstetric, and psychiatric benchmarks.
-```
-
----
-
-## 🚀 Quickstart & Installation
-
-### 1. Clone & Setup Environment
 ```bash
-git clone https://github.com/your-username/patienttriage-ai.git
+git clone https://github.com/simarat05/patienttriage-ai.git
 cd patienttriage-ai
-
-# Create and activate virtual environment
 python -m venv venv
-# On Windows:
-venv\Scripts\activate
-# On Linux/macOS:
-source venv/bin/activate
-
-# Install dependencies
+source venv/bin/activate # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 2. Run the Full End-to-End Pipeline
-Executes model training, calibration, benchmark testing, fairness audit, surge simulation, and override verification:
+### Full pipeline — training, calibration, benchmarks, fairness audit, surge simulation, override verification:
 ```bash
 python main.py
 ```
 
-### 3. Launch the Interactive Clinician Dashboard
+### Interactive dashboard:
 ```bash
-python main.py --ui
-# Or with a public shareable URL:
-python main.py --ui --share
-```
-
-### 4. Run Automated Unit Tests
-```bash
-pytest tests/ -v
+streamlit run streamlit_app.py
 ```
 
 ---
 
-## 🔒 Healthcare Governance & Compliance
+## ⚠️ What This Still Gets Wrong
 
-- **US-HIPAA 45 CFR §164.312(b)**: All assessment inputs, model versions, and clinician overrides are written to a cryptographic SHA-256 hash-chained ledger retaining audit logs for $\ge 6\text{ years}$.
-- **EU-GDPR Article 22 & AI Act**: No autonomous diagnostic or triage action is irreversible. The engine functions strictly as an advisory Clinical Decision Support (CDS) system; clinicians maintain full override authority.
-- **Fail-Degraded Safety State Machine**: If an external LLM fails, network latency spikes, or device sensors transmit corrupted values, the engine automatically degrades to deterministic clinical rules with explicit bedside nurse alert badges.
+Block 15 documents eleven gaps. The two that matter most:
 
----
+1. **Deterioration is a static re-score, not a model.** The system detects a patient who is already abnormal but cannot see a trajectory. A heart rate climbing 88 → 96 → 108 with every reading inside the normal band is the most predictive pattern in a waiting room, and this system is blind to it.
+2. **Nothing is validated against a real outcome.** Every figure above is measured against a latent truth this repository generates itself. The generator encodes assumptions about how acuity maps to vitals; the model learns them back. That is circular, and no amount of internal consistency fixes it.
+3. **Under sustained surge the escalation loop saturates.** Measured in Block 12: at 3× load most of the board reaches ESI-2. Each escalation is individually correct and the aggregate is useless — when most of the board is red, priority stops carrying information. That needs a capacity-aware policy, not a louder alarm.
 
-## 📂 Repository Structure
+### Deployment roadmap
 
-```
-patienttriage-ai/
-├── README.md                     # Project overview, architecture, & benchmark results
-├── ARCHITECTURE.md              # Mathematical formulations & algorithmic deep dive
-├── GITHUB_SETUP_GUIDE.md        # Step-by-step instructions for repository deployment
-├── requirements.txt             # Clean Python package dependencies
-├── pyproject.toml               # Modern Python build specification
-├── .gitignore                   # Standard gitignore for Python/data
-├── main.py                      # Master pipeline runner (Blocks 1-16)
-├── patienttriage_monolith.py     # Standalone single-file script for drop-in execution
-├── patienttriage/               # Modular library package
-│   ├── __init__.py              # Package entry point
-│   ├── age_bands.py             # Block 1: Physiological Age Bands & PALS/APLS Norms
-│   ├── models.py                # Block 2: Data Models & Fail-Degraded Ingestion
-│   ├── vitals.py                # Block 3: Vital-Sign Acuity Engine & Aggregator
-│   ├── nlp.py                   # Block 4: Clinical NLP & Negation Engine
-│   ├── rules.py                 # Block 5: Deterministic Safety Floor Rule Layer
-│   ├── cohort.py                # Block 6: Calibrated Synthetic Cohort Generator
-│   ├── ml_models.py             # Block 7: ML Classifier & Asymmetric Cost Matrix
-│   ├── calibration.py           # Block 8: Probability Calibration & Conformal Sets
-│   ├── engine.py                # Block 9: Inference Engine & Decision Router
-│   ├── evaluation.py            # Block 10: Multi-Model Evaluation Matrix
-│   ├── fairness.py              # Block 11: Subgroup Safety & Demographic Audit
-│   ├── queue_manager.py         # Block 12: Priority Queue & 3x Surge Simulator
-│   ├── audit.py                 # Block 13: SHA-256 Audit Trail & Override Logger
-│   ├── data_loaders.py          # Block 14: MIMIC-IV-ED Ingestion Pipeline
-│   ├── limitations.py           # Block 15: Gap Analysis & Governance Matrix
-│   └── app.py                   # Block 16: Gradio Clinician Dashboard
-└── tests/
-    ├── __init__.py
-    └── test_triage.py           # Pytest test suite covering all safety rules
-```
+| Phase | What | Gate to next phase |
+|:---|:---|:---|
+| **1. Silent** | Scores logged, never shown. Retrospective run on MIMIC-IV-ED. | Critical under-triage below target on real outcomes |
+| **2. Shadow** | Shown to staff, advisory only. Overrides captured. | Override rate stable; no subgroup disparity |
+| **3. Assistive** | Integrated into triage workflow | Prospective evaluation |
+
+*Nothing skips phase 1.*
 
 ---
 
-## 👥 Authors & Acknowledgments
-Developed for the **Accenture Innovation Challenge 2026** (Round 2 — Problem Track 2: PatientTriage.ai).
-Calibrated against published marginals from the **PhysioNet MIMIC-IV-ED** research dataset and aligned with the **Emergency Severity Index (ESI) Implementation Handbook**.
+## 🔒 Governance & Compliance
+
+- **HIPAA 45 CFR §164.312(b) / §164.316(b)(2).** All assessments, model versions and clinician overrides are written to a SHA-256 hash-chained ledger with 6-year retention. The chain is tamper-evident, not tamper-proof — production requires genuine WORM storage and an external anchor for the head hash.
+- **GDPR Article 22.** No autonomous or irreversible triage action. The engine is strictly advisory clinical decision support; clinicians retain full override authority, including de-escalation. Note that Art. 17 erasure conflicts with an append-only ledger — resolved by storing pseudonymous IDs with the mapping held in an erasable keystore.
+- **Fail-degraded safety state.** If the NLP layer fails, latency spikes, or sensors transmit corrupted values, the engine degrades to deterministic rules with an explicit bedside alert rather than failing closed.
+
+---
+
+## 📚 Citations
+
+The literature benchmarks referenced in Block 10 are unverified and marked as such in the code. They were recalled during development and must be checked against primary sources before being relied on.
+
+Calibrated against published marginals from PhysioNet MIMIC-IV-ED and aligned with the Emergency Severity Index (ESI) Implementation Handbook.
+
+---
+
+## 👥 Authors
+
+Developed for the **Accenture Innovation Challenge 2026, Round 2 — Problem Track 2**.
+
+*Prototype. Not clinically validated. Not safe for patient care without clinical, regulatory and information-governance review.*
